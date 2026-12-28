@@ -1,0 +1,287 @@
+/* Home Buildbot
+   меню #1d1d1d, активный пункт #0052ca, фон #f8f8f8, рамки #e9e9e9,
+   шапка таблицы #f5f8fd, текст #222.
+   Оформление - в духе интерфейса Flipper Zero: ступенчатые пиксельные рамки без скруглений,
+   жёсткие тени, шапка карточки как экран с точечной матрицей, пиксельные иконки 8x8 (tree.js).
+   Шрифт - JetBrains Mono (Google Fonts, подключён в index.html; без интернета - системный моноширинный). */
+:root {
+  --side-bg: #1d1d1d;
+  --ink: #1d1d1d;
+  --accent: #0052ca;
+  --bg: #f8f8f8;
+  --card: #ffffff;
+  --head-bg: #f5f8fd;
+  --fg: #222222;
+  --muted: #6b6b6b;
+  --border: #e9e9e9;
+  --hover: #f5f8fd;
+  --ok-bg: #e6f4e7;
+  --ok-fg: #2e7d32;
+
+  --k-firmware-bg: #dff8ec;  --k-firmware-fg: #0a7a45;
+  --k-initramfs-bg: #e2eefa; --k-initramfs-fg: #10578c;
+  --k-upgrade-bg: #fdecdc;   --k-upgrade-fg: #b35800;
+  --k-apk-bg: #dff3f6;       --k-apk-fg: #0f7a91;
+  --k-sbom-bg: #ede7fb;      --k-sbom-fg: #6c3ec7;
+
+  --px: 3px;        /* толщина пиксельной рамки */
+  --page: 1680px;   /* ширина всей страницы (меню + контент) */
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--border); color: var(--fg); font: 13px/1.5 var(--mono); }
+a { color: var(--accent); text-decoration: none; }
+button { font: inherit; color: inherit; }
+.hidden { display: none !important; }
+.card-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+.card-filter label { font-weight: 700; }
+.card-filter input { flex: 1 1 260px; min-width: 0; padding: 9px 12px; border: 2px solid var(--ink);
+                     border-radius: 0; background: var(--card); color: var(--fg); font: inherit; }
+.card-filter input:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card-filter span { color: var(--muted); font-size: 12px; }
+svg.pi { shape-rendering: crispEdges; display: block; flex: none; }
+
+/* Ступенчатая рамка: четыре тени со сдвигом по одной оси, углы остаются пустыми.
+   Тень под элементом - drop-shadow, он повторяет ступенчатую форму. */
+.px { --c: var(--ink);
+  box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--c), 0 var(--px) 0 0 var(--c),
+              calc(-1 * var(--px)) 0 0 0 var(--c), var(--px) 0 0 0 var(--c); }
+
+/* ---------- каркас: вся страница не шире --page, по центру ---------- */
+.layout { display: grid; grid-template-columns: 284px 1fr; min-height: 100vh; max-width: var(--page); margin: 0 auto;
+          background-color: var(--bg); background-image: radial-gradient(#dcdcdc 1px, transparent 1.2px); background-size: 9px 9px;
+          box-shadow: var(--px) 0 0 0 var(--ink), calc(-1 * var(--px)) 0 0 0 var(--ink), 0 0 40px rgba(0,0,0,.08); }
+.sidebar { background: var(--side-bg); color: #fff; position: sticky; top: 0; height: 100vh;
+           display: flex; flex-direction: column; border-right: var(--px) solid #000; }
+.brand { display: flex; align-items: center; gap: 12px; height: 76px; padding: 0 24px; flex: none; color: #fff;
+         font: 800 20px/1 var(--mono); letter-spacing: .04em; border-bottom: 2px dashed #3a3a3a; }
+.brand small { display: block; margin-top: 3px; font: 500 10px/1.4 var(--mono); color: #8a8a8a; letter-spacing: .06em; }
+
+/* меню вкладок: активный пункт выделен фоном и рамкой */
+.menu-wrap { position: relative; margin: 22px 0 0; padding: 0 22px; }
+.menu { list-style: none; margin: 0; padding: 0; }
+.menu a { position: relative; display: flex; align-items: center; gap: 10px; height: 42px; margin: 0 0 10px; padding: 0 12px;
+          color: #d8d8d8; font: 700 14px/1 var(--mono); letter-spacing: .04em; }
+.menu a:hover { color: #fff; background: #2a2a2a; }
+.menu a.active { color: #fff; background: var(--accent); box-shadow: 0 -3px 0 0 #fff, 0 3px 0 0 #fff, -3px 0 0 0 #fff, 3px 0 0 0 #fff; }
+
+.ext { list-style: none; margin: 14px 22px 0; padding: 16px 0 0; border-top: 2px dashed #3a3a3a; }
+.ext a { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; color: #d8d8d8; font: 700 13px/1 var(--mono); letter-spacing: .04em; }
+.ext a:hover { background: #2a2a2a; color: #fff; }
+.ext a .arr { margin-left: auto; }
+
+.keys { margin-top: auto; padding: 14px 22px 18px; border-top: 2px dashed #3a3a3a; font: 400 11px/1.4 var(--mono); color: #9a9a9a; }
+.keys .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.kbd { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 5px; margin: 0 2px; color: #fff; background: #333;
+       box-shadow: 0 -2px 0 0 #555, 0 2px 0 0 #555, -2px 0 0 0 #555, 2px 0 0 0 #555; }
+.keys a { color: #9a9a9a; display: block; margin-top: 10px; }
+.keys a:hover { color: #fff; }
+
+.main { min-width: 0; }
+.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+          height: 76px; padding: 0 32px; background: var(--card); border-bottom: var(--px) solid var(--ink); }
+.topbar .tl { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.topbar .tl > div { min-width: 0; }
+.topbar h1 { margin: 0; font: 800 26px/1 var(--mono); letter-spacing: .04em; }
+.topbar .sub { margin-top: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* пиксельный логотип: сетка знака 11 строк, высота кратна 11px (44 = 4px на пиксель), иначе пиксели выходят неровными */
+.logo { height: 44px; width: auto; display: block; flex: none; }
+.burger { display: none; width: 40px; height: 36px; margin: 3px; padding: 0; place-items: center; background: var(--card); cursor: pointer; border: 0; }
+
+.content { padding: 28px 32px 56px; }
+#status { padding: 14px 16px; margin: 3px 3px 20px; background: var(--card); color: var(--muted); --c: #c9c9c9; }
+#status.error { color: #b3261e; --c: #e6b3af; }
+.empty { padding: 14px 16px; margin: 3px; background: var(--card); color: var(--muted); --c: #c9c9c9; }
+
+/* ---------- колонки ---------- */
+.columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-items: start; }
+.col { scroll-margin-top: 150px; }
+.col-head { display: flex; align-items: center; gap: 12px; margin: 3px 3px 22px; }
+.col-head h2 { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 7px 12px; background: var(--ink); color: #fff;
+               font: 800 15px/1 var(--mono); letter-spacing: .02em; --c: var(--ink); }
+.col-head .n { font: 500 11px/1 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.col-head .line { flex: 1; height: 3px; background: repeating-linear-gradient(to right, var(--ink) 0 3px, transparent 3px 7px); opacity: .35; }
+.col-list { display: flex; flex-direction: column; gap: 30px; padding: 0 3px; }
+
+/* ---------- карточка платформы ---------- */
+.card { background: var(--card); scroll-margin-top: 150px; filter: drop-shadow(5px 5px 0 rgba(29,29,29,.16)); }
+.card.hl { --c: var(--accent); }
+
+/* шапка карточки - "экран": синий фон с точечной матрицей */
+.lcd { position: relative; padding: 14px 16px 12px; background: var(--accent); color: #fff; overflow: hidden; }
+.lcd::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    repeating-linear-gradient(to right, rgba(0,0,0,.10) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(to bottom, rgba(0,0,0,.10) 0 1px, transparent 1px 3px); }
+.lcd .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.lcd .plat { display: flex; align-items: center; gap: 10px; width: fit-content; color: inherit; font: 800 22px/1 var(--mono); letter-spacing: .02em; }
+.lcd .plat:hover, .lcd .plat:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+.lcd .plat:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.lcd .copy-status { display: block; font-size: 11px; }
+.lcd .copy-link-value { display: block; width: 100%; margin-top: 8px; padding: 4px; font: inherit; }
+.lcd .os { margin-top: 7px; font: 500 11px/1 var(--mono); opacity: .8; letter-spacing: .04em; }
+.lcd .bno { font: 800 30px/1 var(--mono); text-align: right; letter-spacing: -.01em; }
+.lcd .bno small { display: block; font: 500 10px/1.6 var(--mono); opacity: .8; letter-spacing: .08em; }
+.bno a, a.bno { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.bno a:hover, a.bno:hover { text-decoration-thickness: 2px; }
+.lcd .stats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; font: 600 13px/1 var(--mono); }
+.lcd .stats span { display: inline-flex; align-items: center; gap: 6px; }
+.lcd .ok { background: #fff; color: var(--accent); padding: 4px 8px; }
+.lcd .ok::before { content: ""; width: 7px; height: 7px; background: var(--ok-fg); }
+.no-files { padding: 14px 16px; color: var(--muted); }
+
+/* файлы последней сборки: курсор ▶ при наведении, кнопка скачивания */
+.files { list-style: none; margin: 0; padding: 6px 0; }
+.files li { position: relative; display: grid; grid-template-columns: 92px minmax(0,1fr) auto 30px; gap: 10px; align-items: center; padding: 7px 14px 7px 22px; }
+.files li:hover { background: var(--hover); }
+.fname { color: var(--fg); font-weight: 500; overflow-wrap: anywhere; }
+.fname:hover { color: var(--accent); }
+.size { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+.tag { --t: var(--muted); display: inline-block; text-align: center; margin: 2px; padding: 0 6px; background: #eef0f4; color: var(--t);
+       font: 700 10px/18px var(--mono); letter-spacing: .04em; text-transform: uppercase;
+       box-shadow: 0 -2px 0 0 var(--t), 0 2px 0 0 var(--t), -2px 0 0 0 var(--t), 2px 0 0 0 var(--t); }
+.tag.key,
+.tag.firmware  { --t: var(--k-firmware-fg);  background: var(--k-firmware-bg); }
+.tag.initramfs { --t: var(--k-initramfs-fg); background: var(--k-initramfs-bg); }
+.tag.upgrade   { --t: var(--k-upgrade-fg);   background: var(--k-upgrade-bg); }
+.tag.apk       { --t: var(--k-apk-fg);       background: var(--k-apk-bg); }
+.tag.sbom      { --t: var(--k-sbom-fg);      background: var(--k-sbom-bg); }
+
+/* кнопка-клавиша: при нажатии "проваливается" */
+.btn { display: inline-grid; place-items: center; height: 24px; min-width: 24px; padding: 0 6px; margin: 3px; cursor: pointer; border: 0;
+       background: #fff; color: var(--ink); font: 700 10px/1 var(--mono); letter-spacing: .04em;
+       box-shadow: 0 -2px 0 0 var(--ink), 0 2px 0 0 var(--ink), -2px 0 0 0 var(--ink), 2px 0 0 0 var(--ink), 3px 4px 0 0 rgba(29,29,29,.25); }
+.btn:hover { background: var(--accent); color: #fff; }
+.btn:active { transform: translate(2px, 2px); box-shadow: 0 -2px 0 0 var(--ink), 0 2px 0 0 var(--ink), -2px 0 0 0 var(--ink), 2px 0 0 0 var(--ink); }
+.btn.done { background: var(--ok-bg); color: var(--ok-fg); }
+.btn.fail { background: #fde7e7; color: #b3261e; }
+
+/* ---------- раскрывающиеся списки: папки, старые сборки ---------- */
+details > summary { list-style: none; cursor: pointer; user-select: none; }
+details > summary::-webkit-details-marker { display: none; }
+.chev { flex: none; width: 0; height: 0; border: 4px solid transparent; border-left: 5px solid currentColor; margin-right: -2px;
+        transition: transform .1s steps(2); transform-origin: 30% 50%; }
+details[open] > summary > .chev { transform: rotate(90deg); }
+
+/* папки raw / packages - как файловый менеджер */
+.folders > details { border-top: 2px dashed #d5d5d5; }
+.folders > details > summary { display: flex; align-items: center; gap: 10px; padding: 9px 16px; font: 600 12px/1 var(--mono); letter-spacing: .02em; }
+.folders > details > summary:hover { background: var(--hover); }
+.cnt { margin-left: auto; color: var(--muted); font-size: 11px; font-weight: 400; }
+.fbody { padding: 2px 16px 12px 40px; }
+.fbody ul { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 2px dotted #c9c9c9; }
+.fbody li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 3px 8px; font-size: 12px; }
+.fbody li:hover, .fbody details > summary:hover { background: var(--hover); }
+.fbody li .fn { color: var(--fg); overflow-wrap: anywhere; }
+.fbody li .fn:hover { color: var(--accent); }
+.fbody li .size { margin-left: auto; }
+.fbody details > summary { display: flex; align-items: center; gap: 8px; padding: 3px 8px; font-size: 12px; font-weight: 600; }
+.fbody details > .fbody { padding: 2px 0 6px 20px; }
+.fbody .more { color: var(--muted); font-style: italic; }
+
+/* строка под именем файла: MD5 / SBOM */
+.sub-line { flex-basis: 100%; font-size: 12px; color: var(--muted); }
+.sl-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 1px 0; }
+.checksum-row { display: grid; grid-template-columns: 7ch minmax(0, 1fr) 58px; align-items: center;
+                gap: 8px; margin: 6px 0 10px; font-size: 12px; color: var(--muted); }
+.checksum-label { font-weight: 700; white-space: nowrap; }
+.checksum-value { padding: 4px 8px; color: var(--fg); background: #fff;
+                  border: 1px dashed #c4cde0; overflow-wrap: anywhere; }
+.sl-row a, .int-line a { font-weight: 600; }
+
+/* ---------- MD5 и SBOM (RELEASE / CANDIDATE) ---------- */
+.integrity { border-top: var(--px) solid var(--ink); background: var(--head-bg); padding: 12px 16px 14px; }
+.integrity h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font: 700 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.int-row { padding: 8px 0; border-top: 2px dashed #d9dfeb; }
+.int-row:first-of-type { border-top: 0; padding-top: 0; }
+.int-name { margin-bottom: 4px; font-weight: 700; font-size: 12px; overflow-wrap: anywhere; }
+.int-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; color: var(--muted); }
+.int-line.inline { display: block; margin-top: 8px; line-height: 2; }
+.int-line.inline a { margin: 0 1px; }
+
+/* ---------- старые сборки ---------- */
+details.old { border-top: var(--px) solid var(--ink); }
+details.old > summary { display: flex; align-items: center; gap: 10px; padding: 11px 16px; color: var(--accent);
+                        font: 700 12px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+details.old > summary:hover { background: var(--hover); }
+.tree { padding: 0 14px 12px; }
+.tree > details > summary { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 5px 8px; }
+.tree > details > summary:hover { background: var(--hover); }
+.tree > details[open] > summary { background: var(--ink); color: #fff; }
+.tree > details[open] > summary .when, .tree > details[open] > summary .dur { color: #bdbdbd; }
+.tree .bno { font: 800 14px/1 var(--mono); }
+.tree .when { color: var(--muted); font-size: 12px; }
+.tree .dur { color: var(--muted); font: 500 11px/1 var(--mono); }
+.tree > details > .fbody { padding: 6px 4px 10px 16px; }
+.tree .fbody li .tag { min-width: 76px; }
+
+/* ---------- адаптивность ----------
+   ≤1100px: боковое меню уходит под ☰ (колонки остаются рядом дольше).
+   ≤900px: колонки встают друг под другом, сверху появляется закреплённый переключатель. */
+.jump { display: none; gap: 14px; position: sticky; top: 76px; z-index: 4; margin: -12px -16px 22px; padding: 12px 19px;
+        background: var(--bg); border-bottom: 2px dashed #d5d5d5; }
+.jump button { flex: 1; height: 38px; cursor: pointer; border: 0; background: var(--card); font: 700 13px/1 var(--mono); }
+.jump button.on { background: var(--accent); color: #fff; }
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: fixed; left: -300px; width: 284px; z-index: 20; transition: left .2s steps(5); }
+  .sidebar.open { left: 0; box-shadow: 0 0 0 100vmax rgba(0,0,0,.5); }
+  .burger { display: inline-grid; }
+}
+@media (max-width: 900px) {
+  .columns { grid-template-columns: 1fr; }
+  .jump { display: flex; }
+  .content, .topbar { padding-left: 16px; padding-right: 16px; }
+  .logo { height: 33px; }
+  .topbar h1 { font-size: 20px; }
+}
+@media (max-width: 560px) {
+  .files li { grid-template-columns: 84px minmax(0,1fr) 30px; }
+  .files li .size { display: none; }
+  .lcd .bno { font-size: 24px; }
+  .fbody { padding-left: 22px; }
+  .tree > details > summary { grid-template-columns: 56px 1fr; }
+  .tree .dur { display: none; }
+}
+
+.bb-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.35rem .65rem;min-width:0;margin:.45rem 0;font:500 12px/1.35 var(--mono,monospace)}
+.bb-actions,.bb-state {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.bb-button {font:inherit;padding:.22rem .52rem;border:1px solid currentColor;background:#fff9e9;color:#29262a;cursor:pointer}
+.bb-button:hover:enabled,.bb-button:focus-visible {background:#ffe5a7}
+.bb-button:disabled {opacity:.55;cursor:default}
+.bb-button[hidden],.bb-message:empty {display:none}
+.bb-circle {display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;border-radius:50%;background:#ddd;color:#161616;font-weight:700}
+.bb-state[data-state=running] .bb-circle,.bb-state[data-state=warn] .bb-circle {background:#ffcf42}
+.bb-state[data-state=fail] .bb-circle {background:#ba3037;color:white}
+.bb-state[data-state=ok] .bb-circle {background:#197546;color:white}
+.bb-state time {font-variant-numeric:tabular-nums}
+.bb-step {overflow-wrap:anywhere}
+.col-head:has(.bb-controls) {display:grid;grid-template-columns:auto auto 1fr}
+.col-head > .bb-controls,.bb-controls > .bb-message {grid-column:1 / -1}
+.lcd > .bb-controls {border-top:2px solid #000;padding-top:.55rem;margin:.6rem 0 0}
+.bb-controls .bb-state {grid-area:1 / 1;min-width:0}
+.bb-controls .bb-actions {grid-area:1 / 2;justify-content:flex-end;max-width:100%;gap:.3rem}
+.bb-controls .bb-result {overflow-wrap:anywhere}
+.bb-dialog {max-width:min(28rem,90vw);max-height:85vh;overflow:auto;background:#fff9ec;color:#29262a;border:2px solid;padding:1.2rem;font:14px var(--mono,monospace)}
+.bb-dialog::backdrop {background:#211c2380}
+.bb-dialog h2 {margin:0 0 .8rem;font-size:1.05rem}
+.bb-dialog label {display:grid;grid-template-columns: minmax(7rem,1fr) minmax(0,1.5fr);align-items:center;gap:.5rem;margin:.5rem 0}
+.bb-dialog input,.bb-dialog select {min-width:0;font:inherit;padding:.25rem}
+.bb-message {overflow-wrap:anywhere}
+
+.bb-state {color:inherit;text-decoration:none}
+.bb-state[href]:hover .bb-step,.bb-state[href]:focus-visible .bb-step {text-decoration:underline}
+.bb-state[href]:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+
+@keyframes build-step-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.16); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bb-state[data-state=running] .bb-circle {
+    animation: build-step-pulse 1.6s ease-in-out infinite;
+  }
+}

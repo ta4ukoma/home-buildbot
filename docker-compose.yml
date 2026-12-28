@@ -1,0 +1,45 @@
+name: home-buildbot
+
+x-worker: &worker
+  image: home-buildbot-worker
+  platform: linux/amd64
+  depends_on: [master]
+  restart: unless-stopped
+
+services:
+  master:
+    build: ./master
+    ports: ["127.0.0.1:8010:8010"]
+    environment:
+      X86_PASSWORD: ${X86_PASSWORD:-demo-x86}
+      SNR_PASSWORD: ${SNR_PASSWORD:-demo-snr}
+    volumes:
+      - database:/buildbot
+      - artifacts:/artifacts
+
+  worker-x86:
+    build: ./worker
+    <<: *worker
+    environment:
+      WORKER_NAME: worker-x86
+      WORKER_PASSWORD: ${X86_PASSWORD:-demo-x86}
+
+  worker-snr:
+    pull_policy: never
+    <<: *worker
+    environment:
+      WORKER_NAME: worker-snr
+      WORKER_PASSWORD: ${SNR_PASSWORD:-demo-snr}
+
+  portal:
+    image: nginx:alpine
+    depends_on: [master]
+    ports: ["127.0.0.1:8080:80"]
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./master/artifacts-ui:/usr/share/nginx/html/artifacts-ui:ro
+      - artifacts:/usr/share/nginx/html/artifacts:ro
+
+volumes:
+  database:
+  artifacts:
