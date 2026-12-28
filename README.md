@@ -1,5 +1,7 @@
 # Home Buildbot
 
+[![Проверка двух сборок и портала](https://github.com/ta4ukoma/home-buildbot/actions/workflows/portal.yml/badge.svg?branch=main)](https://github.com/ta4ukoma/home-buildbot/actions/workflows/portal.yml)
+
 Домашний стенд для сборки OpenWrt с LuCI. На одной странице можно запустить сборку, следить за шагами Buildbot, открыть журнал и скачать образы с контрольными суммами. Обе платформы собираются независимо в категории **DEVELOP**.
 
 | Платформа | Воркер | Target / профиль OpenWrt 25.12.7 |
@@ -36,6 +38,12 @@ docker compose up -d --build
 | Портал | [generate_artifacts_manifest.py](master/scripts/generate_artifacts_manifest.py) под блокировкой обновляет [manifest.json](http://localhost:8080/artifacts/manifest.json) через атомарную замену. [tree.js](master/artifacts-ui/tree.js) читает дерево файлов и получает статусы из API Buildbot. |
 
 Файлы доступны также через [обычный листинг nginx](http://localhost:8080/artifacts-raw/). Пример пути к контрольным суммам — `DEVELOP/x86/x86-64/latest/raw/sha256sums`. Пути в этом файле отсчитываются от raw.
+
+## Как воспроизвести проверку GitHub Actions
+
+После запуска Docker Compose выполните `python3 tests/run_builds.py` вместо ручного запуска из карточек. Скрипт дождётся двух воркеров, запустит обе сборки через API портала, проверит их завершение, скачает образы и сравнит SHA-256.
+
+При каждом push в main [GitHub Actions](https://github.com/ta4ukoma/home-buildbot/actions/workflows/portal.yml) повторяет этот сценарий на чистой Ubuntu. В успешном запуске доступен артефакт **verified-manifest**. Значок показывает результат проверки сборки и публикации файлов. Загрузка образов на реальном оборудовании в проверку не входит.
 
 ## Проверка и остановка
 
