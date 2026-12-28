@@ -10,7 +10,8 @@
 (function () {
   "use strict";
 
-  var BASE = "/artifacts/";
+  const demo = document.documentElement.hasAttribute("data-demo");
+  var BASE = demo ? "./" : "/artifacts/";
 
   // Вкладки бокового меню в заданном порядке. cat - имя каталога категории в артефактах.
   var TABS = [
@@ -55,6 +56,7 @@
   }
 
   function link(pathArr, text, cls) {
+    if (demo && cls) return h("span", cls, text);
     var a = h("a", cls || "", text);
     a.href = pathUrl(pathArr);
     a.setAttribute("download", "");
@@ -315,6 +317,7 @@
     li.appendChild(tag);
     li.appendChild(link(dirPath.concat([node.name]), node.name, "fname"));
     li.appendChild(h("span", "size", formatSize(node.size)));
+    if (demo) return li;
     var dl = link(dirPath.concat([node.name]), "", "btn");
     dl.title = "Скачать";
     dl.appendChild(icon("down", 12));
@@ -406,7 +409,7 @@
     var el = h(linked ? "a" : "span", cls || "", "#" + build.name);
     if (linked) {
       el.href = build.build_url;
-      el.title = "Открыть сборку в BuildBot";
+      el.title = demo ? "Открыть проверку в GitHub Actions" : "Открыть сборку в BuildBot";
     }
     return el;
   }
@@ -666,9 +669,11 @@
       for (const box of viewEl.querySelectorAll(".bb-controls")) box._ui.row.children[3].textContent = "API недоступен";
     } finally { polling = false; }
   }
-  setInterval(refresh,15000);
-  document.addEventListener("visibilitychange",refresh);
-  setInterval(() => { if (!document.hidden) viewEl.querySelectorAll(".bb-state").forEach(clock); },1000);
+  if (!demo) {
+    setInterval(refresh,15000);
+    document.addEventListener("visibilitychange",refresh);
+    setInterval(() => { if (!document.hidden) viewEl.querySelectorAll(".bb-state").forEach(clock); },1000);
+  }
   function withBuilders(nodes, names) {
     const present = new Set(nodes.map(n => n.name));
     return nodes.concat([...new Set(names)].filter(n => !present.has(n)).map(name => ({type:"dir",name,children:[]})));
@@ -717,8 +722,6 @@
       top.appendChild(bno);
     }
     head.appendChild(top);
-    const launcher = controls(path.join("-"));
-    launcher.dataset.published = latest?.name || "0";
     var stats = h("div", "stats");
     if (latest) {
       // duration - из <buildnumber>/.buildinfo.json (см. generate_artifacts_manifest.py)
@@ -735,7 +738,11 @@
       }
     }
     if (stats.children.length) head.appendChild(stats);
-    head.appendChild(launcher);
+    if (!demo) {
+      const launcher = controls(path.join("-"));
+      launcher.dataset.published = latest?.name || "0";
+      head.appendChild(launcher);
+    }
     card.appendChild(head);
     card._time = time;
 
@@ -838,7 +845,7 @@
   filterEl.addEventListener("input", filterCards);
 
   function renderTab() {
-    setTimeout(refresh,0);
+    if (!demo) setTimeout(refresh,0);
     var tab = tabFromHash();
     renderMenu(tab);
     titleEl.textContent = tab.label;

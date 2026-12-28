@@ -285,3 +285,8 @@ details.old > summary:hover { background: var(--hover); }
     animation: build-step-pulse 1.6s ease-in-out infinite;
   }
 }
+
+.demo-note { padding: 14px 18px; margin-bottom: 20px; background: #eef5ff; border-left: 4px solid var(--accent); font: 500 14px/1.65 var(--mono); }
+.demo-note a { color: var(--accent); text-decoration: underline; }
+[data-demo] .files li { grid-template-columns: auto minmax(0, 1fr) auto; }
+[data-demo] span.fname:hover, [data-demo] .fbody span.fn:hover { color: var(--fg); }

@@ -22,7 +22,29 @@ jobs:
         with:
           name: verified-manifest
           path: manifest.json
+      - name: Export read-only portal and CycloneDX reports
+        run: python3 master/scripts/export_pages.py
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
       - if: failure()
         run: docker compose logs --tail 60
       - if: always()
         run: docker compose down
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: portal
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

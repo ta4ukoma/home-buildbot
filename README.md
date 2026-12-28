@@ -2,6 +2,10 @@
 
 [![Проверка двух сборок и портала](https://github.com/ta4ukoma/home-buildbot/actions/workflows/portal.yml/badge.svg?branch=main)](https://github.com/ta4ukoma/home-buildbot/actions/workflows/portal.yml)
 
+**[Открыть демо портала](https://ta4ukoma.github.io/home-buildbot/)** · [Манифест](https://ta4ukoma.github.io/home-buildbot/manifest.json)
+
+Демо обновляется после успешной проверки обеих платформ в GitHub Actions. Номер сборки ведёт в журнал запуска. В карточках доступны контрольные суммы и отчёты CycloneDX. Для запуска сборок и скачивания прошивок разверните стенд локально.
+
 Домашний стенд для сборки OpenWrt с LuCI. На одной странице можно запустить сборку, следить за шагами Buildbot, открыть журнал и скачать образы с контрольными суммами. Обе платформы собираются независимо в категории **DEVELOP**.
 
 | Платформа | Воркер | Target / профиль OpenWrt 25.12.7 |
