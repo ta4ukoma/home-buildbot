@@ -31,7 +31,7 @@ docker compose up -d --build
 | Шаг | Что происходит |
 | --- | --- |
 | 1 | [step1.py](worker/steps/step1.py) клонирует тег v25.12.7 и проверяет хеш коммита. |
-| 2 | Обновление и установка feeds packages, luci и routing. Ревизии заданы в [feeds.conf](worker/steps/feeds.conf). |
+| 2 | Обновление feeds packages, luci и routing, установка LuCI и зависимостей. Ревизии заданы в [feeds.conf](worker/steps/feeds.conf). |
 | 3 | [step3.py](worker/steps/step3.py) задаёт профиль, LuCI и ccache, запускает make defconfig и проверяет параметры. |
 | 4 | make download, tools/install, toolchain/install и world собирают инструменты, ядро, пакеты и образы. |
 | 5 | [step5.py](worker/steps/step5.py) отбирает образы, связывает их с CycloneDX и сохраняет вспомогательные файлы в raw. |
