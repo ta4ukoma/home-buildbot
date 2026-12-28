@@ -1,8 +1,7 @@
-name: home-buildbot
+name: home-buildbot-full
 
 x-worker: &worker
-  image: home-buildbot-worker
-  platform: linux/amd64
+  image: home-buildbot-source-worker
   depends_on: [master]
   restart: unless-stopped
 

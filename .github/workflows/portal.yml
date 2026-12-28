@@ -1,28 +1,18 @@
-name: Home Buildbot
+name: OpenWrt source preparation
 on:
   push:
-    branches: [main]
+    branches: [full-build]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  portal:
+  prepare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests
-      - run: docker compose up -d --build
-      - run: python3 tests/run_builds.py
-      - name: Save verified manifest
-        run: curl -fsS http://localhost:8080/artifacts/manifest.json -o manifest.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: verified-manifest
-          path: manifest.json
-      - if: failure()
-        run: docker compose logs --tail 60
-      - if: always()
-        run: docker compose down
+      - run: docker compose build master worker-x86
+      - run: docker compose run --rm --no-deps -T worker-x86 sh -s < tests/prepare.sh

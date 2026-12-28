@@ -1,4 +1,4 @@
-"""Разложить результаты make image для портала."""
+"""Разложить результаты make world для портала."""
 from pathlib import Path
 import shutil
 import sys
@@ -7,7 +7,7 @@ target, profile = sys.argv[1:]
 source = Path("source/bin/targets") / target
 output = Path("publish")
 raw = output / "raw"
-shutil.copytree(source, raw)
+shutil.copytree(source, raw, ignore=shutil.ignore_patterns("packages"))
 sbom = next(raw.glob("*.bom.cdx.json"), None)
 if target == "x86/64":
     patterns = ["*-generic-*-combined.img.gz", "*-generic-*-combined-efi.img.gz"]
@@ -25,8 +25,3 @@ for pattern in patterns:
         image.rename(output / image.name)
         if sbom:
             shutil.copy2(sbom, output / (image.name + "__sbom.wrt_brt_cdx.json"))
-
-for package in Path("source/dl").rglob("*.apk"):
-    packages = output / "packages"
-    packages.mkdir(exist_ok=True)
-    shutil.copy2(package, packages / package.name)

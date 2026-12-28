@@ -1,8 +1,8 @@
 # Home Buildbot
 
-[![Проверка двух сборок и портала](https://github.com/ta4ukoma/home-buildbot/actions/workflows/portal.yml/badge.svg?branch=main)](https://github.com/ta4ukoma/home-buildbot/actions/workflows/portal.yml)
+[![Проверка подготовки исходников](https://github.com/ta4ukoma/home-buildbot/actions/workflows/portal.yml/badge.svg?branch=full-build)](https://github.com/ta4ukoma/home-buildbot/actions/workflows/portal.yml)
 
-Домашний стенд для сборки OpenWrt с LuCI. На одной странице можно запустить сборку, следить за шагами Buildbot, открыть журнал и скачать образы с контрольными суммами. Обе платформы собираются независимо в категории **DEVELOP**.
+Ветка **full-build** собирает OpenWrt с LuCI из исходников. Быстрый вариант с ImageBuilder находится в [main](https://github.com/ta4ukoma/home-buildbot/tree/main). На одной странице можно запустить сборку, следить за шагами Buildbot, открыть журнал и скачать образы с контрольными суммами. Обе платформы собираются независимо в категории **DEVELOP**.
 
 | Платформа | Воркер | Target / профиль OpenWrt 25.12.7 |
 | --- | --- | --- |
@@ -11,14 +11,14 @@
 
 ## Первый запуск
 
-Нужны Docker Desktop с Compose v2 и интернет. В каталоге проекта выполните
+Нужны Docker Desktop с Compose v2, интернет и запас места для двух деревьев сборки. Если запущен main, сначала выполните там `docker compose down`, затем `git switch full-build`. Ветки используют одинаковые порты и разные тома. В каталоге проекта выполните
 
 ```sh
 docker compose up -d --build
 ```
 
 1. Откройте [портал](http://localhost:8080/artifacts/). При первом запуске дождитесь подключения двух воркеров к [Buildbot](http://localhost:8010/).
-2. На карточке платформы нажмите **Build → Запустить**. Повторите на второй карточке, чтобы собрать оба комплекта параллельно.
+2. На карточке платформы нажмите **Build → Запустить**. Для первой сборки на ноутбуке запускайте платформы по очереди. Каждая компилирует собственный toolchain. Параллелизм задаёт JOBS в master.cfg.
 3. Нажмите на строку текущего шага, чтобы открыть журнал. После успешной сборки нажмите **Обновить артефакты**. Кнопка **ReBuild** повторяет завершённую сборку.
 4. Для виртуальной машины выберите `combined.img.gz` для BIOS или `combined-efi.img.gz` для UEFI. Распакуйте образ перед подключением виртуального диска.
 
@@ -30,10 +30,12 @@ docker compose up -d --build
 
 | Шаг | Что происходит |
 | --- | --- |
-| 1 | [step1.py](worker/steps/step1.py) скачивает ImageBuilder и проверяет SHA-256 по таблице в master.cfg. Проверенный архив используется повторно в том же контейнере. |
-| 2–3 | Воркер показывает репозитории пакетов и доступные профили в журнале. |
-| 4 | `make image` собирает файловую систему и образы из готовых пакетов OpenWrt. Список дополнительных пакетов задаёт аргумент `PACKAGES=luci`. |
-| 5 | [step5.py](worker/steps/step5.py) отбирает образы, складывает вспомогательные файлы в raw и загруженные APK в packages. При наличии CycloneDX рядом с образом появляется ссылка на список компонентов. |
+| 1 | [step1.py](worker/steps/step1.py) клонирует тег v25.12.7 и проверяет хеш коммита. |
+| 2 | Обновление и установка feeds packages, luci и routing. Ревизии заданы в [feeds.conf](worker/steps/feeds.conf). |
+| 3 | [step3.py](worker/steps/step3.py) задаёт профиль, LuCI и ccache, запускает make defconfig и проверяет параметры. |
+| 4 | make download, tools/install, toolchain/install и world собирают инструменты, ядро, пакеты и образы. |
+| 5 | [step5.py](worker/steps/step5.py) отбирает образы, связывает их с CycloneDX и сохраняет вспомогательные файлы в raw. |
+| 6 | [step6.py](worker/steps/step6.py) собирает APK из bin/packages и bin/targets в каталог packages. |
 | Публикация | DirectoryUpload передаёт каталог мастеру. [publish.py](master/scripts/publish.py) проверяет суммы, записывает метаданные, обновляет latest и оставляет пять последних сборок каждой платформы. |
 | Портал | [generate_artifacts_manifest.py](master/scripts/generate_artifacts_manifest.py) под блокировкой обновляет [manifest.json](http://localhost:8080/artifacts/manifest.json) через атомарную замену. [tree.js](master/artifacts-ui/tree.js) читает дерево файлов и получает статусы из API Buildbot. |
 
@@ -41,9 +43,14 @@ docker compose up -d --build
 
 ## Как воспроизвести проверку GitHub Actions
 
-После запуска Docker Compose выполните `python3 tests/run_builds.py` вместо ручного запуска из карточек. Скрипт дождётся двух воркеров, запустит обе сборки через API портала, проверит их завершение, скачает образы и сравнит SHA-256.
+GitHub Actions в этой ветке проверяет подготовку исходников и обе конфигурации. Значок не подтверждает компиляцию прошивок. Для повторения проверки выполните
 
-При каждом push в main [GitHub Actions](https://github.com/ta4ukoma/home-buildbot/actions/workflows/portal.yml) повторяет этот сценарий на чистой Ubuntu. В успешном запуске доступен артефакт **verified-manifest**. Значок показывает результат проверки сборки и публикации файлов. Загрузка образов на реальном оборудовании в проверку не входит.
+```sh
+docker compose build master worker-x86
+docker compose run --rm --no-deps -T worker-x86 sh -s < tests/prepare.sh
+```
+
+Чтобы запустить обе полные сборки параллельно и проверить публикацию файлов, после запуска стенда выполните `python3 tests/run_builds.py`.
 
 ## Проверка и остановка
 
@@ -58,7 +65,7 @@ python3 tests/check_portal.py
 docker compose down
 ```
 
-После изменения master.cfg или Python-скриптов повторите команду первого запуска. Файлы интерфейса подключены напрямую, для них достаточно обновить страницу. На Apple Silicon воркеры запускаются с эмуляцией linux/amd64, так как архивы ImageBuilder содержат утилиты x86-64.
+После изменения master.cfg или Python-скриптов повторите команду первого запуска. Файлы интерфейса подключены напрямую, для них достаточно обновить страницу. Дерево OpenWrt, загруженные исходники и ccache сохраняются между сборками внутри контейнера. Пересоздание контейнера или docker compose down очищает этот кеш.
 
 ## Локальный доступ
 
